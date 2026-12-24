@@ -427,3 +427,45 @@ export interface CloseCashSessionInput {
   countedCash: number;
   notes?: string;
 }
+
+export interface AiSettings {
+  baseUrl: string;
+  model: string;
+  hasApiKey: boolean;
+  apiKeyHint: string | null;
+  configured: boolean;
+  updatedAt: string | null;
+}
+
+export interface AiSettingsInput {
+  baseUrl: string;
+  model: string;
+  apiKey?: string;
+  clearApiKey?: boolean;
+}
+
+export interface AiModelListResponse {
+  models: string[];
+  baseUrl: string;
+}
+
+export interface AiTestResponse {
+  ok: boolean;
+  reply: string;
+  model: string;
+  latencyMs: number;
+}
+
+export interface AiChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AiChatResponse {
+  message: {
+    role: "assistant";
+    content: string;
+    model: string;
+  };
+  model: string;
+}

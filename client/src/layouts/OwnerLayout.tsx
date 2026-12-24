@@ -8,6 +8,7 @@ import {
   PackageSearch,
   ReceiptText,
   Settings,
+  Sparkles,
   UsersRound,
   Wallet,
   X,
@@ -22,6 +23,7 @@ const primaryNavigation = [
   { to: "/owner/stock", label: "Stok & Riwayat", icon: Boxes },
   { to: "/owner/transactions", label: "Transaksi", icon: ReceiptText },
   { to: "/owner/cash-sessions", label: "Sesi Kas", icon: Wallet },
+  { to: "/owner/ai", label: "Asisten AI", icon: Sparkles },
 ];
 
 const systemNavigation = [

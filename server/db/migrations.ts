@@ -467,6 +467,28 @@ const scaleRoundingSchema: Migration = {
   `,
 };
 
+const aiSettingsSchema: Migration = {
+  name: "010_ai_settings",
+  sql: `
+    -- Konfigurasi asisten AI bersifat global untuk toko. API key disimpan
+    -- terenkripsi (AES-256-GCM) oleh server dan tidak pernah dikirim kembali.
+    CREATE TABLE ai_settings (
+      id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+      base_url VARCHAR(500),
+      api_key_encrypted TEXT,
+      model VARCHAR(200),
+      updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT ai_settings_base_url_check
+        CHECK (base_url IS NULL OR char_length(btrim(base_url)) BETWEEN 1 AND 500),
+      CONSTRAINT ai_settings_model_check
+        CHECK (model IS NULL OR char_length(btrim(model)) BETWEEN 1 AND 200)
+    );
+
+    INSERT INTO ai_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+  `,
+};
+
 export const migrations: Migration[] = [
   initialSchema,
   cashSessionsSchema,
@@ -477,4 +499,5 @@ export const migrations: Migration[] = [
   negotiationModeSchema,
   voidAndHeldCartsSchema,
   transactionCategorySnapshotSchema,
+  aiSettingsSchema,
 ];

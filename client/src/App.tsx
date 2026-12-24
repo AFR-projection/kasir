@@ -10,6 +10,7 @@ import { CashierLayout } from "./layouts/CashierLayout";
 import { LoginPage } from "./pages/LoginPage";
 import { SetupPage } from "./pages/SetupPage";
 import { OwnerDashboardPage } from "./pages/OwnerDashboardPage";
+import { OwnerAiPage } from "./pages/OwnerAiPage";
 import { OwnerProductsPage } from "./pages/OwnerProductsPage";
 import { OwnerStockPage } from "./pages/OwnerStockPage";
 import { OwnerTransactionsPage } from "./pages/OwnerTransactionsPage";
@@ -76,6 +77,7 @@ const routeTitles: Array<[RegExp, string]> = [
   [/^\/owner\/stock/, "Stok & Riwayat"],
   [/^\/owner\/transactions/, "Transaksi"],
   [/^\/owner\/cash-sessions/, "Sesi Kas"],
+  [/^\/owner\/ai/, "Asisten AI"],
   [/^\/owner\/employees/, "Karyawan"],
   [/^\/owner\/settings/, "Pengaturan"],
   [/^\/cashier\/history/, "Riwayat Transaksi"],
@@ -117,6 +119,7 @@ function AppRoutes() {
           <Route path="stock" element={<OwnerStockPage />} />
           <Route path="transactions" element={<OwnerTransactionsPage />} />
           <Route path="cash-sessions" element={<OwnerCashSessionsPage />} />
+          <Route path="ai" element={<OwnerAiPage />} />
           <Route path="employees" element={<OwnerEmployeesPage />} />
           <Route path="settings" element={<OwnerSettingsPage />} />
         </Route>

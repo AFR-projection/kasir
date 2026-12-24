@@ -1,6 +1,12 @@
 import type {
   AccountUser,
   AdjustmentInput,
+  AiChatMessage,
+  AiChatResponse,
+  AiModelListResponse,
+  AiSettings,
+  AiSettingsInput,
+  AiTestResponse,
   AuthMeResponse,
   CashExpense,
   CashExpenseListResponse,
@@ -245,6 +251,20 @@ export const api = {
   },
   dashboard: {
     get: () => request<DashboardData>("/dashboard"),
+  },
+  ai: {
+    getSettings: () => request<{ settings: AiSettings }>("/ai/settings"),
+    updateSettings: (input: AiSettingsInput) =>
+      request<{ settings: AiSettings; message: string }>("/ai/settings", {
+        method: "PUT",
+        body: input,
+      }),
+    listModels: (input: { baseUrl?: string; apiKey?: string }) =>
+      request<AiModelListResponse>("/ai/models", { method: "POST", body: input }),
+    test: (input: { baseUrl?: string; model?: string; apiKey?: string }) =>
+      request<AiTestResponse>("/ai/test", { method: "POST", body: input }),
+    chat: (messages: AiChatMessage[]) =>
+      request<AiChatResponse>("/ai/chat", { method: "POST", body: { messages } }),
   },
   users: {
     list: () => request<{ users: AccountUser[] }>("/users"),

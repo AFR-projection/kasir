@@ -14,6 +14,7 @@ export type RealtimeEventType =
   | "cash-session.changed"
   | "cash-expense.changed"
   | "user.changed"
+  | "ai.settings.updated"
   | "settings.updated";
 
 export interface RealtimeEvent {

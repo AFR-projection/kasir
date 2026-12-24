@@ -24,6 +24,7 @@ Semua data disimpan di **Neon PostgreSQL**. Tidak ada data dummy atau penyimpana
 - **Keranjang ditahan (hold cart)**: kasir dapat memarkir keranjang beserta jumlah dan nego, melayani pelanggan lain, lalu melanjutkannya selama sesi kas masih terbuka. Maksimal 20 keranjang ditahan per sesi, dan kas tidak bisa ditutup sebelum semuanya dilanjutkan atau dihapus.
 - **Pembatalan & retur transaksi**: owner dapat membatalkan transaksi atau mencatat retur selama sesi kas transaksi masih terbuka. Stok dikembalikan, alasan wajib diisi, pelaku dan waktu disimpan untuk audit, dan transaksi tidak lagi dihitung dalam laporan penjualan maupun rekap kas.
 - **Laporan pendapatan per kategori**: halaman transaksi owner memisahkan pendapatan tiap kategori pada rentang tanggal yang dipilih, lengkap dengan porsi persentase, jumlah transaksi, dan jumlah baris item. Transaksi void/retur selalu dikecualikan.
+- **Asisten AI dengan model & base URL sendiri**: owner dapat memilih model dan mengganti base URL penyedia OpenAI-compatible (OpenAI, DeepSeek, OpenRouter, Groq, Ollama, atau endpoint custom) langsung dari halaman **Asisten AI**, lalu mengobrol dengan konteks ringkasan toko.
 - Checkout diblokir selama kas belum dibuka atau sudah ditutup.
 - Idempotensi checkout melalui `clientReference` untuk mencegah transaksi ganda.
 - Real-time sync dengan SSE pada server biasa, dan polling otomatis pada Vercel/serverless.
@@ -282,6 +283,22 @@ Halaman **Transaksi** milik owner menampilkan panel pendapatan per kategori di a
 
 ---
 
+## Asisten AI (OpenAI-Compatible)
+
+Menu **Asisten AI** di area owner menyediakan obrolan dengan asisten yang memahami ringkasan toko, sekaligus panel **Konfigurasi Model** untuk mengganti penyedia LLM kapan saja tanpa mengubah kode atau environment.
+
+- **Base URL custom**: isi alamat root API yang kompatibel OpenAI, misalnya `https://api.openai.com/v1`, `https://api.deepseek.com/v1`, `https://openrouter.ai/api/v1`, `https://api.groq.com/openai/v1`, `http://localhost:11434/v1` (Ollama), atau endpoint internal Anda. Base URL yang diakhiri `/chat/completions` atau `/models` dinormalkan otomatis.
+- **Preset penyedia**: tombol cepat untuk OpenAI, DeepSeek, OpenRouter, Groq, dan Ollama Lokal; nama model tetap bisa diketik manual.
+- **Pilih model**: tombol **Muat Daftar Model** mengambil daftar model dari `GET {baseUrl}/models`, lalu model dapat dipilih dari daftar atau diketik langsung. **Tes Koneksi** mengirim percobaan chat singkat ke `POST {baseUrl}/chat/completions`.
+- **Ganti model / base URL**: ubah nilai di panel kanan lalu klik **Simpan Pengaturan**. Pengaturan disimpan di tabel `ai_settings` (migrasi `010_ai_settings`) dan disinkronkan ke perangkat owner lain melalui event `ai.settings.updated`.
+- **API key terenkripsi**: API key disimpan di server dengan enkripsi AES-256-GCM (kunci diturunkan dari `JWT_SECRET`) dan tidak pernah dikirim balik ke browser — UI hanya menampilkan `hasApiKey` dan 4 karakter terakhir. Jika `JWT_SECRET` berubah, key lama tidak dapat dibaca dan owner perlu memasukkannya ulang (`AI_KEY_UNREADABLE`). Jika base URL diubah dan API key dibiarkan kosong, API key lama otomatis dihapus sehingga tidak pernah terkirim ke host baru; masukkan API key baru untuk penyedia tersebut.
+- **Konteks toko**: setiap permintaan chat menyertakan system message berisi snapshot toko: nama toko, penjualan & jumlah transaksi hari ini, bulan ini, dan sepanjang waktu, tren 7 hari, pendapatan per kategori bulan ini, 5 produk terlaris bulan ini, produk stok menipis, jumlah produk aktif, dan status sesi kas. Model diminta menjawab dalam Bahasa Indonesia dan tidak mengarang data.
+- **Batasan**: hanya chat non-streaming; riwayat obrolan disimpan di memori tab browser (hilang saat halaman dimuat ulang). Batas waktu permintaan ke penyedia: 15 detik (daftar model), 20 detik (tes koneksi), dan 25 detik (chat), selaras dengan `maxDuration` Vercel 30 detik.
+- **Vercel & Ollama lokal**: di Vercel, `http://localhost:11434/v1` tidak dapat dijangkau karena berjalan di serverless; gunakan endpoint publik atau server VPS. Jika memakai Ollama di server sendiri, pastikan `OLLAMA_HOST=0.0.0.0` bila diakses dari mesin lain.
+- Endpoint: `GET/PUT /api/ai/settings`, `POST /api/ai/models`, `POST /api/ai/test`, `POST /api/ai/chat` (semua khusus owner).
+
+---
+
 ## Upload Gambar
 
 - Endpoint upload hanya dapat diakses owner.
@@ -524,6 +541,10 @@ Semua endpoint berada di bawah `/api`. Endpoint selain setup dan login memerluka
 | `/api/held-carts/:id/resume` | Kasir | Mengambil keranjang ditahan secara atomik dan menghapus hold. |
 | `/api/held-carts/:id` | Kasir | Menghapus keranjang ditahan tanpa melanjutkannya. |
 | `/api/dashboard` | Owner | Ringkasan penjualan dan stok. |
+| `/api/ai/settings` | Owner | Baca/simpan base URL, model, dan API key (terenkripsi) untuk Asisten AI. |
+| `/api/ai/models` | Owner | Ambil daftar model dari penyedia OpenAI-compatible (`GET {baseUrl}/models`). |
+| `/api/ai/test` | Owner | Uji koneksi dan model dengan chat singkat. |
+| `/api/ai/chat` | Owner | Kirim percakapan ke model terpilih dengan konteks ringkasan toko. |
 | `/api/users` | Owner | Pengelolaan akun pegawai. |
 | `/api/settings` | Owner/Kasir | Kasir membaca identitas toko; perubahan khusus owner. |
 | `/api/uploads` | Owner | Upload gambar produk (lokal atau Vercel Blob). |
@@ -543,6 +564,7 @@ Semua endpoint berada di bawah `/api`. Endpoint selain setup dan login memerluka
 - Operasi stok, checkout, dan tutup kas memakai transaksi dan row lock.
 - Selisih kas wajib memiliki catatan; keputusan tidak hanya divalidasi di UI.
 - RBAC diterapkan di backend untuk setiap endpoint sensitif.
+- API key LLM disimpan terenkripsi AES-256-GCM dengan kunci turunan `JWT_SECRET`, tidak pernah dikembalikan ke browser, dan disensor dari pesan error penyedia. Key tersimpan hanya dipakai ulang bila base URL sama.
 
 ---
 
